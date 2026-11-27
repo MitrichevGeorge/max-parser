@@ -1,13 +1,13 @@
-import asyncio
 import ast
+import asyncio
 import json
 import traceback
 from pathlib import Path
 
-from prompt_toolkit.patch_stdout import patch_stdout
+import questionary
 from prompt_toolkit.completion import WordCompleter
 from prompt_toolkit.history import FileHistory
-import questionary
+from prompt_toolkit.patch_stdout import patch_stdout
 
 from client import Tuiclient
 from network_api import Opcodes
@@ -52,18 +52,20 @@ def parse_command(text: str) -> tuple[int, dict]:
     return opcode, payload
 
 
-STYLE = questionary.Style([
-    ("qmark", "fg:#673ab7 bold"),
-    ("question", "bold"),
-    ("answer", "fg:#00bcd4 bold"),
-    ("pointer", "fg:#00bcd4 bold"),
-    ("highlighted", "fg:#00bcd4 bold"),
-    ("selected", "fg:#00bcd4"),
-    ("separator", "fg:#6c6c6c"),
-    ("instruction", "fg:#6c6c6c"),
-    ("text", ""),
-    ("disabled", "fg:#6c6c6c italic"),
-])
+STYLE = questionary.Style(
+    [
+        ("qmark", "fg:#673ab7 bold"),
+        ("question", "bold"),
+        ("answer", "fg:#00bcd4 bold"),
+        ("pointer", "fg:#00bcd4 bold"),
+        ("highlighted", "fg:#00bcd4 bold"),
+        ("selected", "fg:#00bcd4"),
+        ("separator", "fg:#6c6c6c"),
+        ("instruction", "fg:#6c6c6c"),
+        ("text", ""),
+        ("disabled", "fg:#6c6c6c italic"),
+    ]
+)
 
 
 HISTORY_PATH = Path.home() / ".max2tg_cli_history"
@@ -80,7 +82,7 @@ async def main():
             await q._netw_connect()
 
             print("Enter commands as: [opcode] [json dict]")
-            print("Examples: 49 {\"chatId\": 123}   or   GET_MESSAGES {\"chatId\": 123}")
+            print('Examples: 49 {"chatId": 123}   or   GET_MESSAGES {"chatId": 123}')
             print("Type 'exit', 'quit' or press Ctrl+C to leave.\n")
 
             while True:
@@ -118,7 +120,11 @@ async def main():
 
                 try:
                     response = await q.request(opcode, payload)
-                    print(json.dumps(response, cls=UniversalEncoder, indent=2, ensure_ascii=False))
+                    print(
+                        json.dumps(
+                            response, cls=UniversalEncoder, indent=2, ensure_ascii=False
+                        )
+                    )
                 except Exception:
                     print("[request error]")
                     traceback.print_exc()

@@ -1,4 +1,5 @@
 import asyncio
+from typing import Self
 
 try:
     loop = asyncio.get_running_loop()
@@ -6,12 +7,14 @@ except RuntimeError:
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
 
+import os
 import socket
 import sys
 from crypt import ClientVault, TokenModel, pw_ask
 from datetime import datetime, timedelta, timezone
 from operator import itemgetter
 
+import questionary
 from loguru import logger
 from prompt_toolkit.patch_stdout import patch_stdout
 from rich import print
@@ -19,6 +22,7 @@ from rich.console import Group
 from rich.live import Live
 from rich.panel import Panel
 from rich.table import Column, Table
+import httpx
 
 import captcha
 from classes import (
@@ -27,7 +31,6 @@ from classes import (
     ConfigContainer,
     FileAttach,
     IncomingCall,
-    LoginPasswordResponse,
     Message,
     MessageLinkTypes,
     NewMsgEvent,
@@ -235,9 +238,10 @@ class Tuiclient(Client):
                     auth_token = await self.send_verify_code(phone_number)
                 else:
                     captcha_url = await self.get_captcha_url(phone_number)
+                    print("erger")
+                    if self._heartbeat_task and not self._heartbeat_task.done():
+                        self._heartbeat_task.cancel()
                     captcha_token = await captcha.solve(captcha_url)
-                    await self.disconnect()
-                    await self._netw_connect()
                     auth_token = await self.send_verify_code(phone_number, captcha_token)
                 break
             except WrongPhoneError:
@@ -262,7 +266,7 @@ class Tuiclient(Client):
             except ServerError as err:
                 print(err, type(err))
 
-    async def _auth_by_qr(self) -> LoginPasswordResponse:
+    async def _auth_by_qr(self) -> NetworkMixin.LoginPasswordResponse:
         with Live(auto_refresh=False) as live:
             live.update(Panel("[bold cyan]Getting link...[/bold cyan]", title="QR auth", border_style="bright_blue", padding=(1, 2), expand=False), refresh=True)
             req = await self.qr_auth_getid()
@@ -357,7 +361,7 @@ class Tuiclient(Client):
             norm_chat = await self.norm_chat(chat_id)
             
             while True:
-                options = list(map(itemgetter(1), norm_chat)) + ["Send message", "Call", "Back", "Main menu", "Delete chat"]
+                options = list(map(itemgetter(1), norm_chat)) + ["Send message", "Send file", "Call", "Back", "Main menu", "Delete chat"]
                 select = await sel(options, f"Main menu -> Chats -> {await self.get_chat_name(chat)}")
 
                 if select < len(norm_chat):
@@ -374,6 +378,14 @@ class Tuiclient(Client):
                         msg_list.append(message)
                     else:
                         print("Message list is none")
+                elif options[select] == "Send file":
+                    url = (await self.file_upload_get_urls(1))[0]
+                    file_path = questionary.path("Select file:", validate=lambda text: os.path.isfile(text) or "Select a valid existing file").ask()
+                    async with httpx.AsyncClient() as client:
+                        with open(file_path, "rb") as f:
+                            files = {"file": f}
+                            response = await client.post(str(url), files=files)
+                            print(response.json())
                 elif options[select] == "Call":
                     print(chat.videoConversation, chat.participants)
                     if not chat.participants:

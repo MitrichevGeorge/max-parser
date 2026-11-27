@@ -1,11 +1,19 @@
 import struct
-from typing import Any, Dict
+from enum import IntEnum
+from typing import Any
+
 import lz4.block
 import msgpack
+from pydantic import BaseModel
 
+
+class CMDTypes(IntEnum):
+    OK = 1
+    NOF = 2
+    ERR = 3
 
 class PacketCodec:
-    HEADER_FORMAT = ">BBHHB"    # magic(1B) + cmd(1B) + seq(2B) + opcode(2B) + compression(1B) + length(3B) = 10B
+    HEADER_FORMAT = ">BBHHB"  # magic(1B) + cmd(1B) + seq(2B) + opcode(2B) + compression(1B) + length(3B) = 10B
     HEADER_SIZE = 10
 
     def __init__(self) -> None:
@@ -22,7 +30,15 @@ class PacketCodec:
                 return int.from_bytes(padded_data, "big", signed=False)
         return msgpack.ExtType(code, data)
 
-    def bytes_to_payload(self, packet: bytes) -> Dict[str, Any]:
+    class ProtoMessage(BaseModel):
+        magic: int
+        cmd: CMDTypes
+        seq: int
+        opcode: int
+        compression: int
+        payload: dict[str, Any]
+
+    def bytes_to_payload(self, packet: bytes) -> ProtoMessage:
         if len(packet) < self.HEADER_SIZE:
             raise ValueError("Packet too short")
 
@@ -46,14 +62,14 @@ class PacketCodec:
                 ext_hook=self._ext_hook
             )
 
-        return {
-            "magic": magic,
-            "cmd": cmd,
-            "seq": seq,
-            "opcode": opcode,
-            "compression": compression,
-            "payload": decoded,
-        }
+        return self.ProtoMessage(
+            magic=magic,
+            cmd=cmd,
+            seq=seq,
+            opcode=opcode,
+            compression=compression,
+            payload=decoded,
+        )
 
     def payload_to_bytes(self, opcode: int, payload: Any) -> bytes:
         payload_bytes = msgpack.packb(payload, use_bin_type=True)

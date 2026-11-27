@@ -242,8 +242,9 @@ BASE_USER_AGENT = {
     "pushDeviceType": "WEBPUSH",
     "locale": "en",
     "deviceLocale": "en",
-    "appVersion": "26.6.20",
+    "appVersion": "26.10.10",
     "timezone": "Europe/Moscow",
+    "isPwa": False,
 }
 
 def generate_user_agent_pair() -> tuple[dict[str, str], dict[str, Any]]:

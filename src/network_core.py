@@ -113,7 +113,7 @@ class NetworkCore(ABC):
         self.proxy: str | None = None
         self.is_online = False
 
-        self._listeners: dict[Any, list[asyncio.Queue[dict[str, Any]]]] = defaultdict(list)
+        self._listeners: dict[Any, list[asyncio.Queue[PacketCodec.ProtoMessage]]] = defaultdict(list)
         self._tasks: set[asyncio.Task] = set()
         self._semaphore = asyncio.Semaphore(32)
 
@@ -132,7 +132,7 @@ class NetworkCore(ABC):
     async def _send(self, opcode: int, payload: Any) -> None:
         ...
 
-    async def _process_message(self, msg: dict[str, Any]) -> None:
+    async def _process_message(self, msg: PacketCodec.ProtoMessage) -> None:
         async with self._semaphore:
             try:
                 try:
@@ -140,8 +140,8 @@ class NetworkCore(ABC):
                 except BrokenPipeError:
                     print("loggserver disconnected")
 
-                cmd = msg.get("cmd")
-                opcode = msg.get("opcode")
+                cmd = msg.cmd
+                opcode = msg.opcode
                 if isinstance(cmd, int) and cmd > 0 and opcode in self._listeners:
                     for queue in list(self._listeners[opcode]):
                         try:
@@ -154,7 +154,7 @@ class NetworkCore(ABC):
             except Exception:
                 traceback.print_exc()
 
-    async def _on_message_received(self, msg: dict[str, Any]) -> None:
+    async def _on_message_received(self, msg: PacketCodec.ProtoMessage) -> None:
         pass
 
     @abstractmethod
@@ -172,8 +172,8 @@ class NetworkCore(ABC):
         except Exception as e:
             print(f"Heartbeat error: {e}")
 
-    async def wait_for_opcode(self, opcode: Any) -> dict[str, Any]:
-        queue: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
+    async def wait_for_opcode(self, opcode: Any) -> PacketCodec.ProtoMessage:
+        queue: asyncio.Queue[PacketCodec.ProtoMessage] = asyncio.Queue()
         self._listeners[opcode].append(queue)
 
         try:
@@ -184,7 +184,7 @@ class NetworkCore(ABC):
             if not self._listeners[opcode]:
                 del self._listeners[opcode]
 
-    async def request(self, opcode: int, payload: Any) -> dict[str, Any]:
+    async def request(self, opcode: int, payload: Any) -> PacketCodec.ProtoMessage:
         await self._send(opcode, payload)
         return await self.wait_for_opcode(opcode)
 
@@ -215,7 +215,7 @@ class NetworkCoreWS(NetworkCore):
 
         if self.connection:
             await self.connection.close()
-            print(f"[gray]Connection to {self.url} closed[\gray]")
+            print(f"[gray]Connection to {self.url} closed[/gray]")
 
     async def _send(self, opcode: int, payload: Any) -> None:
         logger.info(f"↑ {opcode} {payload}")

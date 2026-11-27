@@ -299,7 +299,7 @@ class PollAttach(BaseAttach):
 
 class ShareAttach(BaseAttach):
     type: Literal[AttachType.SHARE] = Field(default=AttachType.SHARE, alias="_type")
-    description: str
+    description: str | None = None
     contentLevel: bool
     shareId: int
     title: str
@@ -416,12 +416,8 @@ class QrAuthResp(BaseModel):
 
 class LoginPasswordChallenge(BaseModel):
     trackId: str
-    email: str
+    email: str | None = None
     config: dict[str, int]
-
-class LoginPasswordResponse(BaseModel):
-    token: str = Field(validation_alias=AliasPath('tokenAttrs', 'LOGIN', 'token'))
-    profile: ProfileContainer
 
 class QrPollResponse(BaseModel):
     loginAvailable: bool | None = None

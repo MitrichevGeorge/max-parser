@@ -17,7 +17,7 @@ from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
 from pydantic import BaseModel, ValidationError
 
-__all__ = ["ClientVault", "CorruptVaultError", "InvalidPasswordError", "KDFParams", "TokenModel", "VaultError", "VaultModel"]
+__all__ = ["ClientVault", "CorruptVaultError", "InvalidPasswordError", "KDFParams", "TokenModel", "VaultError", "VaultModel", "pw_ask"]
 
 
 DEFAULT_MEMORY_COST: Final[int] = 256 * 1024   # 256 MiB
